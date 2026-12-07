@@ -1,0 +1,17 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="MIT"
+
+[[mods]]
+modId="${mod_id}_selftest"
+version="${mod_version}"
+displayName="FTBQ AE2 Bridge - SELF TEST (do not install on a real server)"
+description='''Automated test harness: when started with -Dftbqae2bridge.selftest=true it builds an AE2 network and a fake player in the current world, runs checks, prints [SELFTEST] lines and stops the server. Does nothing otherwise.'''
+displayTest="IGNORE_SERVER_VERSION"
+
+[[dependencies.${mod_id}_selftest]]
+    modId="${mod_id}"
+    mandatory=true
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"

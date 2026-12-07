@@ -1,0 +1,157 @@
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+// "selftest" is a separate, never-shipped helper mod that builds an AE2 network + fake player in a
+// throw-away world and asserts the bridge behaves as expected. See src/selftest and README.
+sourceSets {
+    selftest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    selftestImplementation.extendsFrom implementation
+    selftestCompileOnly.extendsFrom compileOnly
+    selftestRuntimeOnly.extendsFrom runtimeOnly
+}
+
+minecraft {
+    mappings channel: mapping_channel, version: mapping_version
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'info'
+            // the dependency jars (AE2, FTB, Curios...) carry SRG refmaps; remap them for the dev environment
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        // ./gradlew runServer            : plain dev server in run/
+        // ./gradlew runServer -Pselftest : dev server in run-selftest/ with the self-test helper mod active; it runs
+        //                                  all checks, prints "[SELFTEST] RESULT ..." and shuts the server down.
+        server {
+            def selftest = project.hasProperty('selftest')
+            workingDirectory project.file(selftest ? 'run-selftest' : 'run')
+            property 'ftbqae2bridge.selftest', selftest ? 'true' : 'false'
+            args '--nogui'
+            mods {
+                "${mod_id}_selftest" {
+                    source sourceSets.selftest
+                }
+            }
+        }
+    }
+}
+
+repositories {
+    maven { name = 'FTB'; url = 'https://maven.ftb.dev/releases' }
+    maven { name = 'Architectury'; url = 'https://maven.architectury.dev/' }
+    maven { name = 'ModMaven (AE2)'; url = 'https://modmaven.dev/' }
+    maven { name = 'Curios'; url = 'https://maven.theillusivec4.top/' }
+    maven { name = 'Shedaniel (Cloth Config)'; url = 'https://maven.shedaniel.me/' }
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    // Compiled against, NOT bundled (all of them are required/present in the modpack anyway)
+    implementation fg.deobf("dev.ftb.mods:ftb-quests-forge:2001.4.22") { transitive = false }
+    implementation fg.deobf("dev.ftb.mods:ftb-library-forge:2001.2.13") { transitive = false }
+    implementation fg.deobf("dev.ftb.mods:ftb-teams-forge:2001.3.2") { transitive = false }
+    implementation fg.deobf("dev.architectury:architectury-forge:9.2.14") { transitive = false }
+    implementation fg.deobf("appeng:appliedenergistics2-forge:15.4.10") { transitive = false }
+    implementation fg.deobf("maven.modrinth:applied-energistics-2-wireless-terminals:15.3.3-forge") { transitive = false }
+    implementation fg.deobf("top.theillusivec4.curios:curios-forge:5.14.1+1.20.1") { transitive = false }
+
+    // Only needed to start the dev / self-test server (runServer)
+    runtimeOnly fg.deobf("maven.modrinth:guideme:20.1.15") { transitive = false }
+    runtimeOnly fg.deobf("me.shedaniel.cloth:cloth-config-forge:11.1.136") { transitive = false }
+    // (Item Filters 2001.1.0-build.55+, needed for itemfilters:tag quests, is not on a public Maven repository,
+    //  so the dev self-test skips that one check. It runs on any real server/modpack that has Item Filters.)
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
+            forge_version: forge_version, forge_version_range: forge_version_range,
+            loader_version_range: loader_version_range,
+            mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+            mod_description: mod_description,
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}
+
+tasks.named('processSelftestResources', ProcessResources).configure {
+    var replaceProperties = [mod_id: mod_id, mod_version: mod_version, loader_version_range: loader_version_range]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/mods.toml']) {
+        expand replaceProperties
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    manifest {
+        attributes([
+                'Specification-Title'     : mod_id,
+                'Specification-Version'   : '1',
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : project.jar.archiveVersion,
+                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+        ])
+    }
+    finalizedBy 'reobfJar'
+}
+
+// Separate, reobfuscated jar of the self-test helper so it can also be dropped into a
+// production-like test server next to the release jar. Never install it on a real server.
+tasks.register('selftestJar', Jar) {
+    from sourceSets.selftest.output
+    archiveClassifier = 'selftest'
+}
+reobf {
+    create('selftestJar')
+}
+tasks.named('selftestJar').configure { finalizedBy 'reobfSelftestJar' }
+
+// Copy the self-test quest book into the dev self-test run folder before launching.
+def prepareSelftestQuests = tasks.register('prepareSelftestQuests', Copy) {
+    from 'selftest-data'
+    into 'run-selftest'
+}
+if (project.hasProperty('selftest')) {
+    tasks.matching { it.name == 'runServer' }.configureEach { dependsOn prepareSelftestQuests }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

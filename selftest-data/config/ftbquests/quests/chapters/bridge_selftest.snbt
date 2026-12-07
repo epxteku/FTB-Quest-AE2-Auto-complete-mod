@@ -1,0 +1,30 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "bridge_selftest"
+	group: ""
+	id: "1000000000000000"
+	order_index: 0
+	quest_links: [ ]
+	quests: [
+		{ id: "1000000000000001", x: 0.0d, y: 0.0d, tasks: [{ id: "1000000000000011", type: "item", item: "minecraft:iron_ingot", count: 64L }] }
+		{ id: "1000000000000002", x: 1.0d, y: 0.0d, tasks: [{ id: "1000000000000012", type: "item", item: "minecraft:gold_ingot", count: 50L }] }
+		{ id: "1000000000000003", x: 2.0d, y: 0.0d, tasks: [{ id: "1000000000000013", type: "item", item: "minecraft:diamond", count: 10L, consume_items: true }] }
+		{ id: "1000000000000004", x: 3.0d, y: 0.0d, tasks: [{ id: "1000000000000014", type: "item", item: "minecraft:emerald", count: 5L, only_from_crafting: true }] }
+		{ id: "1000000000000005", x: 4.0d, y: 0.0d, tasks: [{ id: "1000000000000015", type: "item", item: { Count: 1, id: "itemfilters:tag", tag: { value: "forge:ingots/copper" } }, count: 16L }] }
+		{ id: "1000000000000006", x: 5.0d, y: 0.0d, tasks: [{ id: "1000000000000016", type: "item", item: "minecraft:redstone", count: 8L }] }
+		{ id: "1000000000000007", x: 6.0d, y: 0.0d, tasks: [{ id: "1000000000000017", type: "item", item: "minecraft:lapis_lazuli", count: 4L }] }
+		{ id: "1000000000000008", x: 7.0d, y: 0.0d, tasks: [{ id: "1000000000000018", type: "item", item: "minecraft:coal", count: 3L }] }
+		{ id: "1000000000000009", x: 8.0d, y: 0.0d, tasks: [{ id: "1000000000000019", type: "item", item: { Count: 1, id: "minecraft:paper", tag: { display: { Name: "{\"text\":\"Ticket\"}" } } }, count: 2L, match_nbt: true }] }
+		{ id: "100000000000000A", x: 9.0d, y: 0.0d, require_sequential_tasks: true, tasks: [
+			{ id: "100000000000001B", type: "item", item: "minecraft:stick", count: 1L }
+			{ id: "100000000000001A", type: "item", item: "minecraft:brick", count: 3L }
+		] }
+		{ id: "100000000000000C", x: 10.0d, y: 0.0d, tasks: [{ id: "100000000000001C", type: "item", item: "minecraft:flint", count: 6L }] }
+		{ id: "100000000000000D", x: 11.0d, y: 0.0d, tasks: [{ id: "100000000000001D", type: "item", item: "minecraft:quartz", count: 7L }] }
+		{ id: "100000000000000E", x: 12.0d, y: 0.0d, tasks: [{ id: "100000000000001E", type: "item", item: "minecraft:slime_ball", count: 9L }] }
+		{ id: "100000000000000F", x: 13.0d, y: 0.0d, tasks: [{ id: "100000000000001F", type: "item", item: "minecraft:feather", count: 4L }] }
+		{ id: "1000000000000020", x: 14.0d, y: 0.0d, tasks: [{ id: "1000000000000021", type: "item", item: "minecraft:bone", count: 5L }] }
+	]
+	title: "Bridge selftest"
+}

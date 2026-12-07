@@ -1,0 +1,9 @@
+{
+	default_consume_items: false
+	default_reward_team: false
+	detection_delay: 20
+	disable_gui: false
+	progression_mode: "flexible"
+	title: "Bridge selftest"
+	version: 13
+}
